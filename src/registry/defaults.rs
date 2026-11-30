@@ -111,24 +111,19 @@ pub fn default_models() -> Vec<ModelInfo> {
             provider: "anthropic".to_string(),
         },
         // OpenAI
+        // gpt-4-turbo and o1 retired 2026-10-23 for gpt-5.6-sol, gpt-3.5-turbo and
+        // o1-mini (via o4-mini) for gpt-5.6-terra, see
+        // https://developers.openai.com/api/docs/deprecations
         ModelInfo {
             id: "gpt-4o".to_string(),
             provider: "openai".to_string(),
         },
         ModelInfo {
-            id: "gpt-4-turbo".to_string(),
+            id: "gpt-5.6-sol".to_string(),
             provider: "openai".to_string(),
         },
         ModelInfo {
-            id: "gpt-3.5-turbo".to_string(),
-            provider: "openai".to_string(),
-        },
-        ModelInfo {
-            id: "o1".to_string(),
-            provider: "openai".to_string(),
-        },
-        ModelInfo {
-            id: "o1-mini".to_string(),
+            id: "gpt-5.6-terra".to_string(),
             provider: "openai".to_string(),
         },
         // Groq (fast inference)
@@ -145,12 +140,14 @@ pub fn default_models() -> Vec<ModelInfo> {
             provider: "groq".to_string(),
         },
         // Google
+        // gemini-2.0-flash retired 2026-06-01 for gemini-3.6-flash, gemini-1.5-pro
+        // for gemini-3.8-flash, see https://aistudio.google.com/docs/deprecations
         ModelInfo {
-            id: "gemini-2.0-flash".to_string(),
+            id: "gemini-3.6-flash".to_string(),
             provider: "google".to_string(),
         },
         ModelInfo {
-            id: "gemini-1.5-pro".to_string(),
+            id: "gemini-3.8-flash".to_string(),
             provider: "google".to_string(),
         },
         // Mistral
@@ -245,7 +242,7 @@ mod tests {
     #[test]
     fn default_models_count() {
         let models = default_models();
-        assert_eq!(models.len(), 20);
+        assert_eq!(models.len(), 18);
     }
 
     #[test]
@@ -262,17 +259,59 @@ mod tests {
     }
 
     #[test]
+    fn default_models_skip_retired_ids() {
+        let retired = [
+            "gpt-4",
+            "gpt-4-turbo",
+            "gpt-3.5-turbo",
+            "o1",
+            "o1-mini",
+            "o1-pro",
+            "o3-mini",
+            "o4-mini",
+            "gemini-2.0-flash",
+            "gemini-1.5-pro",
+            "gemini-1.5-flash",
+            "gemini-2.5-pro",
+            "gemini-2.5-flash",
+            "claude-sonnet-4-20250514",
+            "claude-opus-4-20250514",
+            "claude-3-5-haiku-20241022",
+        ];
+        for model in default_models() {
+            assert!(
+                !retired.contains(&model.id.as_str()),
+                "retired model in defaults: {}",
+                model.id
+            );
+        }
+    }
+
+    #[test]
+    fn default_openai_and_google_models_are_current() {
+        let ids = |provider: &str| -> Vec<String> {
+            default_models()
+                .into_iter()
+                .filter(|m| m.provider == provider)
+                .map(|m| m.id)
+                .collect()
+        };
+        assert_eq!(ids("openai"), ["gpt-4o", "gpt-5.6-sol", "gpt-5.6-terra"]);
+        assert_eq!(ids("google"), ["gemini-3.6-flash", "gemini-3.8-flash"]);
+    }
+
+    #[test]
     fn detect_provider_by_prefix_known() {
         assert_eq!(
             detect_provider_by_prefix("claude-sonnet-4"),
             Some("anthropic")
         );
         assert_eq!(detect_provider_by_prefix("gpt-4o"), Some("openai"));
-        assert_eq!(detect_provider_by_prefix("o1-mini"), Some("openai"));
+        assert_eq!(detect_provider_by_prefix("gpt-5.6-terra"), Some("openai"));
         assert_eq!(detect_provider_by_prefix("kimi-k2.5"), Some("kimi"));
         assert_eq!(detect_provider_by_prefix("moonshot-v1"), Some("kimi"));
         assert_eq!(
-            detect_provider_by_prefix("gemini-2.0-flash"),
+            detect_provider_by_prefix("gemini-3.6-flash"),
             Some("google")
         );
         assert_eq!(detect_provider_by_prefix("llama-3.3-70b"), Some("groq"));
